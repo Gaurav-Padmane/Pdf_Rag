@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap');
+
+@import "tailwindcss";
+
+@theme {
+  --color-background: #F8F8F2;
+  --color-sidebar: #FFFFFF;
+  --color-primary: #B8E986;
+  --color-secondary: #F9D96B;
+
+  --color-dark: #17231B;
+  --color-text: #171A17;
+  --color-muted: #777B73;
+
+  --color-border: #E9EAE2;
+
+  --font-sans: "DM Sans", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #F8F8F2;
+  color: #171A17;
+  font-family: "DM Sans", sans-serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #B8E986;
+  color: #17231B;
+}
+
+.hand-circle {
+  position: relative;
+  display: inline-block;
+  z-index: 1;
+}
+
+.hand-circle::after {
+  content: "";
+  position: absolute;
+  inset: -5px -12px;
+  border: 2px solid #9BCB68;
+  border-radius: 48% 52% 45% 55%;
+  transform: rotate(-4deg);
+  z-index: -1;
+}
+
+.soft-shadow {
+  box-shadow: 0 8px 30px rgba(23, 35, 27, 0.04);
+}
