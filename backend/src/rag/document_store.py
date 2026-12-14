@@ -1,3 +1,4 @@
+
 import sqlite3
 from pathlib import Path
 
@@ -103,6 +104,22 @@ def get_document(document_id: str):
         return dict(row) if row else None
 
 
+def rename_document_record(document_id: str, new_filename: str):
+
+    with get_connection() as connection:
+
+        cursor = connection.execute(
+            """
+            UPDATE documents
+            SET filename = ?
+            WHERE document_id = ?
+            """,
+            (new_filename, document_id)
+        )
+
+        return cursor.rowcount > 0
+
+
 def delete_document_record(document_id: str):
 
     with get_connection() as connection:
@@ -114,12 +131,3 @@ def delete_document_record(document_id: str):
             """,
             (document_id,)
         )
-    
-    
-#     Concept	Purpose
-# SQLite	Store document metadata
-# CREATE TABLE	Create database table
-# INSERT	Save document information
-# SELECT	Retrieve document information
-# sqlite3.Row	Access database results by column name
-# Primary key	Ensure unique document IDs

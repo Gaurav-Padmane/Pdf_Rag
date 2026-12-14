@@ -5,6 +5,10 @@ import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 
+import { getDocumentFileUrl } from "../services/documentService";
+import { askQuestion } from "../services/chatService";
+import { summarizeDocument } from "../services/summaryService";
+
 import {
   ArrowLeft,
   FileText,
@@ -20,11 +24,13 @@ import {
   MessageSquare,
 } from "lucide-react";
 
+// PDF Worker Configuration
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url
 ).toString();
 
+// Suggested questions
 const suggestions = [
   "Summarize this document",
   "Explain the important concepts",
@@ -33,23 +39,57 @@ const suggestions = [
 
 export default function DocumentWorkspace({ document, onBack }) {
 
+  const [summary, setSummary] = useState("");
+const [summaryLoading, setSummaryLoading] = useState(false);
+const [summaryError, setSummaryError] = useState("");
+
+  // Chat States
   const [question, setQuestion] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatError, setChatError] = useState("");
 
+  // PDF States
   const [currentPage, setCurrentPage] = useState(1);
-
   const [totalPages, setTotalPages] = useState(0);
-
   const [zoom, setZoom] = useState(100);
-
   const [error, setError] = useState("");
-
   const [loading, setLoading] = useState(true);
 
-  const documentName = document?.name || "Study Document";
 
-  // The backend will eventually provide this URL.
-  const pdfUrl = document?.file_url || document?.url || null;
+  const handleSummarize = async () => {
+  if (!document?.document_id || summaryLoading) return;
 
+  setSummaryLoading(true);
+  setSummaryError("");
+
+  try {
+    const response = await summarizeDocument(
+      document.document_id
+    );
+
+    setSummary(response.summary);
+  } catch (error) {
+    console.error("Summary error:", error);
+
+    setSummaryError(
+      error.response?.data?.detail ||
+      "Unable to generate summary."
+    );
+  } finally {
+    setSummaryLoading(false);
+  }
+};
+
+  // Document Information
+  const documentName =
+    document?.filename || document?.name || "Study Document";
+
+  const pdfUrl = document?.document_id
+    ? getDocumentFileUrl(document.document_id)
+    : null;
+
+  // PDF Loading Success
   const handleLoadSuccess = ({ numPages }) => {
     setTotalPages(numPages);
     setCurrentPage(1);
@@ -57,33 +97,83 @@ export default function DocumentWorkspace({ document, onBack }) {
     setError("");
   };
 
-  const handleLoadError = () => {
+  // PDF Loading Error
+  const handleLoadError = (error) => {
+    console.error("PDF loading error:", error);
+
     setLoading(false);
     setError("Unable to load PDF. Please check the file.");
   };
 
-  const handleSubmit = (e) => {
+  // Submit Question to Backend
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!question.trim()) return;
+    const userQuestion = question.trim();
 
-    console.log("Document:", documentName);
-    console.log("Question:", question);
+    if (!userQuestion || chatLoading) return;
 
-    // FastAPI + RAG integration will be added later.
+    if (!document?.document_id) {
+      setChatError("Please select a document first.");
+      return;
+    }
+
+    // Clear input and previous error
     setQuestion("");
+    setChatError("");
+
+    // Display user message
+    setMessages((previous) => [
+      ...previous,
+      {
+        role: "user",
+        content: userQuestion,
+      },
+    ]);
+
+    setChatLoading(true);
+
+    try {
+      // Call FastAPI
+      const response = await askQuestion(
+        document.document_id,
+        userQuestion
+      );
+
+      // Display AI response
+      setMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          content: response.answer,
+          sources: response.sources || [],
+        },
+      ]);
+
+    } catch (error) {
+      console.error("Chat error:", error);
+
+      setChatError(
+        error.response?.data?.detail ||
+        "Unable to generate an answer. Please try again."
+      );
+
+    } finally {
+      setChatLoading(false);
+    }
   };
 
+  // Previous PDF Page
   const previousPage = () => {
     setCurrentPage((prev) => Math.max(1, prev - 1));
   };
 
+  // Next PDF Page
   const nextPage = () => {
     setCurrentPage((prev) => Math.min(totalPages, prev + 1));
   };
 
   return (
-
     <div className="flex h-[calc(100vh-9rem)] flex-col">
 
       {/* Header */}
@@ -114,6 +204,8 @@ export default function DocumentWorkspace({ document, onBack }) {
           </div>
 
         </div>
+
+        {/* Download PDF */}
 
         {pdfUrl && (
           <a
@@ -148,6 +240,8 @@ export default function DocumentWorkspace({ document, onBack }) {
                 Document Preview
               </span>
             </div>
+
+            {/* Zoom Controls */}
 
             <div className="flex items-center gap-3">
 
@@ -210,6 +304,7 @@ export default function DocumentWorkspace({ document, onBack }) {
             ) : (
 
               <Document
+                key={document.document_id}
                 file={pdfUrl}
                 onLoadSuccess={handleLoadSuccess}
                 onLoadError={handleLoadError}
@@ -276,6 +371,8 @@ export default function DocumentWorkspace({ document, onBack }) {
 
         <section className="flex min-h-[450px] flex-col overflow-hidden rounded-2xl border border-border bg-white">
 
+          {/* AI Header */}
+
           <div className="flex items-center gap-3 border-b border-border p-5">
 
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E7F5D8]">
@@ -294,43 +391,131 @@ export default function DocumentWorkspace({ document, onBack }) {
 
           </div>
 
-          <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto p-6 text-center">
+          {/* Chat Messages */}
 
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E7F5D8]">
-              <MessageSquare size={25} />
-            </div>
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
 
-            <h3 className="text-lg font-black">
-              Let's explore your document.
-            </h3>
+            {/* Welcome Message */}
 
-            <p className="mt-2 max-w-xs text-sm leading-6 text-muted">
-              Ask questions and get answers based on your uploaded study material.
-            </p>
+            {messages.length === 0 && (
 
-            <div className="mt-8 w-full space-y-3">
+              <div className="m-auto w-full text-center">
 
-              {suggestions.map((item, index) => (
+                <div className="mb-4 flex justify-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E7F5D8]">
+                    <MessageSquare size={25} />
+                  </div>
+                </div>
 
-                <button
-                  key={item}
-                  onClick={() => setQuestion(item)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-border p-3 text-left text-xs font-semibold transition hover:border-[#B8E986] hover:bg-background"
-                >
+                <h3 className="text-lg font-black">
+                  Let's explore your document.
+                </h3>
 
-                  {index === 0 && <BookOpen size={17} />}
-                  {index === 1 && <Lightbulb size={17} />}
-                  {index === 2 && <MessageSquare size={17} />}
+                <p className="mt-2 text-sm leading-6 text-muted">
+                  Ask questions and get answers based on your uploaded study material.
+                </p>
 
-                  {item}
+                {/* Suggested Questions */}
 
-                </button>
+                <div className="mt-8 w-full space-y-3">
 
-              ))}
+                  {suggestions.map((item, index) => (
 
-            </div>
+                    <button
+                      key={item}
+                      onClick={() => setQuestion(item)}
+                      className="flex w-full items-center gap-3 rounded-xl border border-border p-3 text-left text-xs font-semibold transition hover:border-[#B8E986] hover:bg-background"
+                    >
+
+                      {index === 0 && <BookOpen size={17} />}
+
+                      {index === 1 && <Lightbulb size={17} />}
+
+                      {index === 2 && <MessageSquare size={17} />}
+
+                      {item}
+
+                    </button>
+
+                  ))}
+
+                </div>
+
+              </div>
+
+            )}
+
+            {/* Conversation History */}
+
+            {messages.map((message, index) => (
+
+              <div
+                key={index}
+                className={`max-w-[90%] rounded-2xl p-4 text-sm ${
+                  message.role === "user"
+                    ? "ml-auto bg-[#E7F5D8]"
+                    : "mr-auto border border-border bg-white"
+                }`}
+              >
+
+                <p className="whitespace-pre-wrap">
+                  {message.content}
+                </p>
+
+                {/* Source References */}
+
+                {message.sources?.length > 0 && (
+
+                  <div className="mt-3 border-t border-border pt-2">
+
+                    <p className="mb-2 text-xs font-bold text-muted">
+                      Sources
+                    </p>
+
+                    {message.sources.map((source, sourceIndex) => (
+
+                      <p
+                        key={sourceIndex}
+                        className="text-xs text-muted"
+                      >
+                        Page {source.page}
+                      </p>
+
+                    ))}
+
+                  </div>
+
+                )}
+
+              </div>
+
+            ))}
+
+            {/* Loading */}
+
+            {chatLoading && (
+
+              <div className="mr-auto rounded-xl bg-background p-3 text-sm text-muted">
+                <span className="animate-pulse">
+                  AI is thinking...
+                </span>
+              </div>
+
+            )}
+
+            {/* Error */}
+
+            {chatError && (
+
+              <p className="rounded-xl bg-red-50 p-3 text-sm text-red-500">
+                {chatError}
+              </p>
+
+            )}
 
           </div>
+
+          {/* Chat Input */}
 
           <form
             onSubmit={handleSubmit}
@@ -349,7 +534,7 @@ export default function DocumentWorkspace({ document, onBack }) {
 
               <button
                 type="submit"
-                disabled={!question.trim()}
+                disabled={!question.trim() || chatLoading}
                 className="flex h-10 w-10 items-center justify-center rounded-xl bg-dark text-white hover:bg-black disabled:opacity-40"
               >
                 <Send size={17} />
@@ -368,6 +553,5 @@ export default function DocumentWorkspace({ document, onBack }) {
       </div>
 
     </div>
-
   );
 }

@@ -6,11 +6,13 @@ import {
   CircleHelp,
   GraduationCap,
   Sparkles,
+  FileText,
 } from "lucide-react";
 
 const navigation = [
   { name: "Dashboard", icon: LayoutDashboard },
   { name: "My Library", icon: Library },
+  { name: "Document Workspace", icon: FileText },
   { name: "AI Chat", icon: MessageSquare },
 ];
 
@@ -36,7 +38,7 @@ export default function Sidebar({ activePage, setActivePage }) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-3 px-4 py-8">
+      <nav className="flex-1 space-y-3 overflow-y-auto px-4 py-8">
         <p className="mb-5 px-3 text-xs font-bold uppercase tracking-widest text-muted">
           Workspace
         </p>

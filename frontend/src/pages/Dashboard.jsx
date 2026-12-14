@@ -1,49 +1,95 @@
+import { useEffect, useState } from "react";
+
 import {
   FileText,
   Files,
-  MessageCircleQuestion,
+  Database,
   Plus,
   File,
   ArrowUpRight,
   Sparkles,
   BookOpen,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 
-const stats = [
-  {
-    title: "Documents",
-    value: "03",
-    icon: FileText,
-    color: "bg-[#E7F5D8]",
-  },
-  {
-    title: "Total Pages",
-    value: "256",
-    icon: Files,
-    color: "bg-[#FFF2C9]",
-  },
-  {
-    title: "Questions Asked",
-    value: "--",
-    icon: MessageCircleQuestion,
-    color: "bg-[#E8E7FF]",
-  },
-];
-
-const documents = [
-  {
-    name: "Machine Learning Notes",
-    pages: 174,
-    type: "PDF DOCUMENT",
-  },
-  {
-    name: "Data Structures",
-    pages: 60,
-    type: "PDF DOCUMENT",
-  },
-];
+import { getDocuments } from "../services/documentService";
 
 export default function Dashboard({ onNavigate, onUpload }) {
+  const [documents, setDocuments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Fetch documents from backend
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const result = await getDocuments();
+
+      const documentList = Array.isArray(result)
+        ? result
+        : result.documents ?? [];
+
+      setDocuments(documentList);
+    } catch (err) {
+      console.error("Dashboard API Error:", err);
+      setError("Unable to load dashboard data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  // Calculate statistics
+  const totalDocuments = documents.length;
+
+  const totalPages = documents.reduce(
+    (total, doc) => total + (Number(doc.total_pages) || 0),
+    0
+  );
+
+  const totalChunks = documents.reduce(
+    (total, doc) => total + (Number(doc.total_chunks) || 0),
+    0
+  );
+
+  // Dynamic statistics
+  const stats = [
+    {
+      title: "Documents",
+      value: totalDocuments,
+      icon: FileText,
+      color: "bg-[#E7F5D8]",
+    },
+    {
+      title: "Total Pages",
+      value: totalPages,
+      icon: Files,
+      color: "bg-[#FFF2C9]",
+    },
+    {
+      title: "Total Chunks",
+      value: totalChunks,
+      icon: Database,
+      color: "bg-[#E8E7FF]",
+    },
+  ];
+
+  // Latest uploaded documents
+  const recentDocuments = [...documents]
+    .sort((a, b) => {
+      return (
+        new Date(b.uploaded_at || b.created_at || 0) -
+        new Date(a.uploaded_at || a.created_at || 0)
+      );
+    })
+    .slice(0, 3);
+
   return (
     <div className="mx-auto max-w-7xl space-y-10">
 
@@ -115,48 +161,94 @@ export default function Dashboard({ onNavigate, onUpload }) {
       {/* Statistics */}
       <section>
 
-        <div className="mb-5">
-          <h2 className="text-xl font-extrabold">
-            Your Progress
-          </h2>
+        <div className="mb-5 flex items-center justify-between">
 
-          <p className="mt-1 text-sm text-muted">
-            A quick look at your learning activity.
-          </p>
+          <div>
+            <h2 className="text-xl font-extrabold">
+              Your Progress
+            </h2>
+
+            <p className="mt-1 text-sm text-muted">
+              A quick look at your learning activity.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchDashboardData}
+            disabled={loading}
+            className="rounded-full border border-border bg-white p-3 text-muted transition hover:bg-background hover:text-dark disabled:opacity-50"
+            title="Refresh dashboard"
+          >
+            <RefreshCw
+              size={17}
+              className={loading ? "animate-spin" : ""}
+            />
+          </button>
+
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {/* Loading */}
+        {loading && (
+          <div className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-white p-10 text-sm text-muted">
+            <Loader2 size={18} className="animate-spin" />
+            Loading statistics...
+          </div>
+        )}
 
-          {stats.map((stat) => {
-            const Icon = stat.icon;
+        {/* Error */}
+        {!loading && error && (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
 
-            return (
-              <div
-                key={stat.title}
-                className="soft-shadow rounded-2xl border border-border bg-white p-6 transition hover:-translate-y-1"
-              >
+            <p className="text-sm text-red-600">
+              {error}
+            </p>
 
-                <div className="flex items-center justify-between">
+            <button
+              onClick={fetchDashboardData}
+              className="mt-3 text-sm font-bold text-dark underline"
+            >
+              Try Again
+            </button>
 
-                  <p className="text-sm font-semibold text-muted">
-                    {stat.title}
-                  </p>
+          </div>
+        )}
 
-                  <div className={`rounded-xl p-3 ${stat.color}`}>
-                    <Icon size={21} />
+        {/* Statistics Cards */}
+        {!loading && !error && (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+
+            {stats.map((stat) => {
+              const Icon = stat.icon;
+
+              return (
+                <div
+                  key={stat.title}
+                  className="soft-shadow rounded-2xl border border-border bg-white p-6 transition hover:-translate-y-1"
+                >
+
+                  <div className="flex items-center justify-between">
+
+                    <p className="text-sm font-semibold text-muted">
+                      {stat.title}
+                    </p>
+
+                    <div className={`rounded-xl p-3 ${stat.color}`}>
+                      <Icon size={21} />
+                    </div>
+
                   </div>
 
+                  <h3 className="mt-5 text-3xl font-black">
+                    {stat.value.toLocaleString("en-IN")}
+                  </h3>
+
                 </div>
+              );
+            })}
 
-                <h3 className="mt-5 text-3xl font-black">
-                  {stat.value}
-                </h3>
-
-              </div>
-            );
-          })}
-
-        </div>
+          </div>
+        )}
 
       </section>
 
@@ -171,7 +263,7 @@ export default function Dashboard({ onNavigate, onUpload }) {
             </h2>
 
             <p className="mt-1 text-sm text-muted">
-              All your learning materials in one place.
+              Your recently uploaded learning materials.
             </p>
           </div>
 
@@ -186,54 +278,113 @@ export default function Dashboard({ onNavigate, onUpload }) {
 
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {/* Loading */}
+        {loading && (
+          <div className="py-10 text-center text-sm text-muted">
+            Loading documents...
+          </div>
+        )}
 
-          {documents.map((doc, index) => (
+        {/* Documents */}
+        {!loading && !error && recentDocuments.length > 0 && (
 
-            <div
-              key={doc.name}
-              className="soft-shadow group rounded-2xl border border-border bg-white p-6 transition hover:-translate-y-1"
-            >
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
 
-              <div className="mb-6 flex items-center justify-between">
+            {recentDocuments.map((doc, index) => (
 
-                <div className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
-                  index === 0 ? "bg-[#E7F5D8]" : "bg-[#FFF2C9]"
-                }`}>
-                  <File size={25} />
+              <div
+                key={doc.document_id}
+                className="soft-shadow group rounded-2xl border border-border bg-white p-6 transition hover:-translate-y-1"
+              >
+
+                <div className="mb-6 flex items-center justify-between">
+
+                  <div
+                    className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
+                      index % 2 === 0
+                        ? "bg-[#E7F5D8]"
+                        : "bg-[#FFF2C9]"
+                    }`}
+                  >
+                    <File size={25} />
+                  </div>
+
+                  <ArrowUpRight
+                    size={20}
+                    className="text-muted transition group-hover:text-dark"
+                  />
+
                 </div>
 
-                <ArrowUpRight
-                  size={20}
-                  className="text-muted transition group-hover:text-dark"
-                />
+                <p className="text-xs font-bold tracking-wider text-muted">
+                  PDF DOCUMENT
+                </p>
+
+                <h3 className="mt-2 break-words text-lg font-extrabold">
+                  {doc.filename}
+                </h3>
+
+                <p className="mt-2 text-sm text-muted">
+                  {doc.total_pages ?? 0} pages
+                </p>
+
+                <button
+                  onClick={() => onNavigate("My Library")}
+                  className="mt-6 w-full rounded-full border border-border py-3 text-sm font-bold transition hover:border-dark hover:bg-dark hover:text-white"
+                >
+                  Open Document
+                </button>
 
               </div>
 
-              <p className="text-xs font-bold tracking-wider text-muted">
-                {doc.type}
-              </p>
+            ))}
 
-              <h3 className="mt-2 text-lg font-extrabold">
-                {doc.name}
-              </h3>
+          </div>
 
-              <p className="mt-2 text-sm text-muted">
-                {doc.pages} pages
-              </p>
+        )}
 
-              <button
-                onClick={() => onNavigate("My Library")}
-                className="mt-6 w-full rounded-full border border-border py-3 text-sm font-bold transition hover:border-dark hover:bg-dark hover:text-white"
-              >
-                Open Document
-              </button>
+        {/* Empty State */}
+        {!loading && !error && recentDocuments.length === 0 && (
 
-            </div>
+          <div className="rounded-3xl border border-dashed border-border bg-white p-12 text-center">
 
-          ))}
+            <FileText
+              size={42}
+              className="mx-auto text-muted"
+            />
 
-        </div>
+            <h3 className="mt-4 text-lg font-extrabold">
+              No documents yet
+            </h3>
+
+            <p className="mt-2 text-sm text-muted">
+              Upload your first PDF to see your learning progress here.
+            </p>
+
+            <button
+              onClick={onUpload}
+              className="mt-5 rounded-full bg-dark px-6 py-3 text-sm font-bold text-white transition hover:bg-black"
+            >
+              Upload Your First PDF
+            </button>
+
+          </div>
+
+        )}
+
+        {/* View All */}
+        {!loading && !error && documents.length > 3 && (
+          <div className="mt-6 text-center">
+
+            <button
+              onClick={() => onNavigate("My Library")}
+              className="text-sm font-bold text-dark underline underline-offset-4"
+            >
+              View All Documents
+            </button>
+
+          </div>
+        )}
 
       </section>
 

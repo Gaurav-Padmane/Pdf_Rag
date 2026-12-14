@@ -4,14 +4,14 @@ import {
   Sparkles,
   Send,
   Paperclip,
-  Plus,
-  MessageSquare,
   BookOpen,
   FileText,
   Lightbulb,
-  GraduationCap,
   ArrowUpRight,
+  Loader2,
 } from "lucide-react";
+
+import { askQuestion } from "../services/chatService";
 
 const suggestions = [
   {
@@ -24,34 +24,73 @@ const suggestions = [
     icon: FileText,
     title: "Summarize my notes",
     description: "Turn lengthy study materials into concise notes.",
-    prompt: "Help me summarize my study notes.",
+    prompt: "Summarize the important concepts in this document.",
   },
   {
     icon: Lightbulb,
     title: "Generate questions",
     description: "Create practice questions to test my understanding.",
-    prompt: "Generate practice questions from my study material.",
+    prompt: "Generate practice questions from this document.",
   },
 ];
 
-export default function AIChat() {
+export default function AIChat({ document }) {
   const [question, setQuestion] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!question.trim()) return;
+    const userQuestion = question.trim();
 
-    console.log("User question:", question);
+    if (!userQuestion || loading) return;
 
-    // Backend integration will be implemented later.
+    if (!document?.document_id) {
+      setError("Please select a PDF document before asking a question.");
+      return;
+    }
+
+    setError("");
     setQuestion("");
+
+    setMessages((previous) => [
+      ...previous,
+      { role: "user", content: userQuestion },
+    ]);
+
+    setLoading(true);
+
+    try {
+      const response = await askQuestion(
+        document.document_id,
+        userQuestion
+      );
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          content: response.answer,
+          sources: response.sources || [],
+        },
+      ]);
+    } catch (err) {
+      console.error("AI Chat Error:", err);
+
+      setError(
+        err.response?.data?.detail ||
+          "Unable to get a response. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="flex min-h-[calc(100vh-9rem)] flex-col">
 
-      {/* Welcome Section */}
       <section className="mx-auto w-full max-w-3xl flex-1 pt-12 text-center">
 
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-3xl bg-[#E7F5D8]">
@@ -69,56 +108,113 @@ export default function AIChat() {
         </h1>
 
         <p className="mx-auto mt-5 max-w-lg text-sm leading-7 text-muted md:text-base">
-          Ask questions, understand difficult concepts and
-          explore your study materials with AI.
+          Ask questions, understand difficult concepts and explore your study materials with AI.
         </p>
 
-        {/* Suggestions */}
-        <div className="mt-12 grid grid-cols-1 gap-4 text-left sm:grid-cols-3">
+        {document?.filename && (
+          <p className="mt-4 text-xs font-semibold text-muted">
+            Selected document: {document.filename}
+          </p>
+        )}
 
-          {suggestions.map((item) => {
-            const Icon = item.icon;
+        {!document?.document_id && (
+          <p className="mt-4 text-xs text-amber-700">
+            Select a PDF document to start asking questions.
+          </p>
+        )}
 
-            return (
-              <button
-                key={item.title}
-                onClick={() => setQuestion(item.prompt)}
-                className="group rounded-2xl border border-border bg-white p-5 text-left transition hover:-translate-y-1 hover:border-[#B8E986]"
+        {messages.length === 0 && (
+          <div className="mt-12 grid grid-cols-1 gap-4 text-left sm:grid-cols-3">
+
+            {suggestions.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={() => setQuestion(item.prompt)}
+                  className="group rounded-2xl border border-border bg-white p-5 text-left transition hover:-translate-y-1 hover:border-[#B8E986]"
+                >
+                  <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7F5D8]">
+                    <Icon size={20} />
+                  </div>
+
+                  <h3 className="text-sm font-extrabold">
+                    {item.title}
+                  </h3>
+
+                  <p className="mt-2 text-xs leading-5 text-muted">
+                    {item.description}
+                  </p>
+
+                  <ArrowUpRight
+                    size={17}
+                    className="mt-4 text-muted transition group-hover:text-dark"
+                  />
+                </button>
+              );
+            })}
+
+          </div>
+        )}
+
+        {messages.length > 0 && (
+          <div className="mt-10 space-y-5 text-left">
+            {messages.map((message, index) => (
+              <div
+                key={index}
+                className={`rounded-2xl p-5 ${
+                  message.role === "user"
+                    ? "ml-8 bg-[#E7F5D8]"
+                    : "mr-8 border border-border bg-white"
+                }`}
               >
-
-                <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7F5D8]">
-                  <Icon size={20} />
-                </div>
-
-                <h3 className="text-sm font-extrabold">
-                  {item.title}
-                </h3>
-
-                <p className="mt-2 text-xs leading-5 text-muted">
-                  {item.description}
+                <p className="mb-2 text-xs font-bold text-muted">
+                  {message.role === "user" ? "YOU" : "STUDYMATE AI"}
                 </p>
 
-                <ArrowUpRight
-                  size={17}
-                  className="mt-4 text-muted transition group-hover:text-dark"
-                />
+                <p className="whitespace-pre-wrap text-sm leading-7">
+                  {message.content}
+                </p>
 
-              </button>
-            );
-          })}
+                {message.sources?.length > 0 && (
+                  <div className="mt-4 border-t border-border pt-3">
+                    <p className="mb-2 text-xs font-bold text-muted">
+                      SOURCES
+                    </p>
 
-        </div>
+                    {message.sources.map((source, sourceIndex) => (
+                      <p key={sourceIndex} className="text-xs text-muted">
+                        Page {source.page}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {loading && (
+          <div className="mt-5 flex items-center justify-center gap-2 text-sm text-muted">
+            <Loader2 size={16} className="animate-spin" />
+            StudyMate AI is thinking...
+          </div>
+        )}
+
+        {error && (
+          <p className="mt-4 text-sm text-red-500">{error}</p>
+        )}
 
       </section>
 
-      {/* Chat Input */}
       <section className="mx-auto w-full max-w-3xl pb-8 pt-10">
 
         <form
           onSubmit={handleSubmit}
           className="rounded-3xl border border-border bg-white p-4 shadow-[0_8px_30px_rgba(23,35,27,0.05)]"
         >
-
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
@@ -130,10 +226,11 @@ export default function AIChat() {
           <div className="flex items-center justify-between border-t border-border pt-3">
 
             <div className="flex items-center gap-2">
-
               <button
                 type="button"
                 className="flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-muted transition hover:bg-background"
+                disabled
+                title="PDF selection will be connected through My Library."
               >
                 <Paperclip size={16} />
                 Attach PDF
@@ -142,19 +239,21 @@ export default function AIChat() {
               <span className="hidden text-xs text-muted sm:inline">
                 AI-powered learning
               </span>
-
             </div>
 
             <button
               type="submit"
-              disabled={!question.trim()}
+              disabled={!question.trim() || loading}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-dark text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Send size={17} />
+              {loading ? (
+                <Loader2 size={17} className="animate-spin" />
+              ) : (
+                <Send size={17} />
+              )}
             </button>
 
           </div>
-
         </form>
 
         <p className="mt-4 text-center text-xs text-muted">
@@ -162,7 +261,6 @@ export default function AIChat() {
         </p>
 
       </section>
-
     </div>
   );
 }

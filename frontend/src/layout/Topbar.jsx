@@ -9,7 +9,7 @@ import {
   CheckCheck,
 } from "lucide-react";
 
-export default function Topbar({ setActivePage }) {
+export default function Topbar({ setActivePage, onSearch }) {
   const [showSearch, setShowSearch] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -47,13 +47,24 @@ export default function Topbar({ setActivePage }) {
     );
   };
 
+  // Search documents
   const handleSearch = (e) => {
     e.preventDefault();
 
-    if (!searchQuery.trim()) return;
+    const query = searchQuery.trim();
 
-    // Search integration will be implemented later.
-    console.log("Search query:", searchQuery);
+    if (!query) return;
+
+    onSearch?.(query);
+
+    setShowSearch(false);
+  };
+
+  // Navigation
+  const handleNavigation = (page) => {
+    setActivePage(page);
+    setShowSearch(false);
+    setShowNotifications(false);
   };
 
   return (
@@ -81,19 +92,16 @@ export default function Topbar({ setActivePage }) {
           )}
 
           <button
+            type="button"
             onClick={() => {
-              setShowSearch(!showSearch);
+              setShowSearch((previous) => !previous);
               setShowNotifications(false);
             }}
             className="flex h-10 w-10 items-center justify-center rounded-full text-muted transition hover:bg-background hover:text-dark"
             title="Search"
             aria-label="Search"
           >
-            {showSearch ? (
-              <X size={23} />
-            ) : (
-              <Search size={23} />
-            )}
+            {showSearch ? <X size={23} /> : <Search size={23} />}
           </button>
 
         </div>
@@ -102,8 +110,9 @@ export default function Topbar({ setActivePage }) {
         <div className="relative">
 
           <button
+            type="button"
             onClick={() => {
-              setShowNotifications(!showNotifications);
+              setShowNotifications((previous) => !previous);
               setShowSearch(false);
             }}
             className="relative flex h-10 w-10 items-center justify-center rounded-full text-muted transition hover:bg-background hover:text-dark"
@@ -135,6 +144,7 @@ export default function Topbar({ setActivePage }) {
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleMarkAllRead}
                   className="flex items-center gap-1 text-xs font-bold text-green-700 hover:text-green-900"
                 >
@@ -215,6 +225,7 @@ export default function Topbar({ setActivePage }) {
               <div className="border-t border-border p-3">
 
                 <button
+                  type="button"
                   onClick={() => setShowNotifications(false)}
                   className="w-full rounded-xl py-2 text-xs font-bold text-muted transition hover:bg-background hover:text-dark"
                 >
@@ -230,11 +241,8 @@ export default function Topbar({ setActivePage }) {
 
         {/* PROFILE AVATAR */}
         <button
-          onClick={() => {
-            setActivePage("Profile");
-            setShowSearch(false);
-            setShowNotifications(false);
-          }}
+          type="button"
+          onClick={() => handleNavigation("Profile")}
           className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-lg font-extrabold text-dark transition hover:scale-105 hover:shadow-md"
           title="My Profile"
           aria-label="Open profile"
