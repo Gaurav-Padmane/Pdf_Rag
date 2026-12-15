@@ -28,7 +28,7 @@ export default function Sidebar({ activePage, setActivePage }) {
 
         <div>
           <h1 className="text-lg font-black tracking-tight">
-            StudyMate AI<span className="text-green-600">.</span>
+            Pdf_rag AI<span className="text-green-600">.</span>
           </h1>
 
           <p className="text-xs text-muted">

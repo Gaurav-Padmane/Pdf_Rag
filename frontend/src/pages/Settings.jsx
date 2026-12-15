@@ -175,7 +175,7 @@ export default function Settings() {
                 </h2>
 
                 <p className="mt-1 text-sm text-muted">
-                  Customize how StudyMate AI looks.
+                  Customize how Pdf_rag AI looks.
                 </p>
               </div>
 

@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 initialize_database()
 
 app = FastAPI(
-    title="StudyMate AI",
+    title="Pdf_rag AI",
     description="AI-powered document learning assistant",
     version="1.0.0"
 )
@@ -29,7 +29,7 @@ app.add_middleware(
 @app.get("/")
 def home():
     return {
-        "message": "Welcome to StudyMate AI",
+        "message": "Welcome to Pdf_rag AI",
         "status": "running"
     }
 

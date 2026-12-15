@@ -272,7 +272,7 @@ export default function Profile() {
             </h3>
 
             <p className="mt-2 text-xs leading-5 text-dark/70">
-              Enjoy the essential features of StudyMate AI.
+              Enjoy the essential features of Pdf_rag AI.
             </p>
 
           </div>
@@ -414,7 +414,7 @@ export default function Profile() {
 
       {/* Footer */}
       <div className="mt-10 pb-5 text-center text-xs text-muted">
-        StudyMate AI · Your learning companion
+        Pdf_rag AI · Your learning companion
       </div>
 
     </div>

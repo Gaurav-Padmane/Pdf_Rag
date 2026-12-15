@@ -24,7 +24,7 @@
 
 #     prompt = ChatPromptTemplate.from_template(
 #         """
-#         You are StudyMate AI, an educational assistant.
+#         You are Pdf_rag AI, an educational assistant.
 
 #         Answer the user's question using ONLY the provided context.
 
@@ -91,7 +91,7 @@ def create_rag_chain(retriever):
 
     prompt = ChatPromptTemplate.from_template(
         """
-        You are StudyMate AI, an educational assistant.
+        You are Pdf_rag AI, an educational assistant.
 
         Answer the question using ONLY the provided context.
 

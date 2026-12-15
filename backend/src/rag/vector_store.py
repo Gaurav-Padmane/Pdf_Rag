@@ -8,7 +8,7 @@ from src.rag.embeddings import get_embeddings
 BASE_DIR = Path(__file__).resolve().parents[2]
 DB_DIR = BASE_DIR / "data" / "chroma_db"
 
-COLLECTION_NAME = "studymate_documents"
+COLLECTION_NAME = "Pdf_rag_documents"
 
 
 def generate_chunk_id(chunk, document_id: str):

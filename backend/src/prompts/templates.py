@@ -4,7 +4,7 @@ def get_chat_prompt():
     prompt = ChatPromptTemplate.from_messages ([
         (
         "system",
-        "You are StudyMate AI, a helpful educational assistant. "
+        "You are Pdf_rag AI, a helpful educational assistant. "
         "Explain concepts in simple language with examples."
         ),
         

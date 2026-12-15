@@ -18,7 +18,7 @@ export default function Topbar({ setActivePage, onSearch }) {
   const [notifications, setNotifications] = useState([
     {
       id: 1,
-      title: "Welcome to StudyMate AI!",
+      title: "Welcome to Pdf_rag AI!",
       message: "Your AI learning companion is ready.",
       time: "Just now",
       icon: Sparkles,

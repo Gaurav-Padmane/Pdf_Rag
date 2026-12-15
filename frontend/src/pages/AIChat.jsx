@@ -171,7 +171,7 @@ export default function AIChat({ document }) {
                 }`}
               >
                 <p className="mb-2 text-xs font-bold text-muted">
-                  {message.role === "user" ? "YOU" : "STUDYMATE AI"}
+                  {message.role === "user" ? "YOU" : "Pdf_rag AI"}
                 </p>
 
                 <p className="whitespace-pre-wrap text-sm leading-7">
@@ -199,7 +199,7 @@ export default function AIChat({ document }) {
         {loading && (
           <div className="mt-5 flex items-center justify-center gap-2 text-sm text-muted">
             <Loader2 size={16} className="animate-spin" />
-            StudyMate AI is thinking...
+            Pdf_rag AI is thinking...
           </div>
         )}
 

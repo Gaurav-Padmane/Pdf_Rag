@@ -25,5 +25,5 @@ response = rag_chain.invoke({
     "question": "What are the five laws of gold?"
 })
 
-print("\nSTUDYMATE AI RESPONSE")
+print("\nPdf_rag AI RESPONSE")
 print(response)

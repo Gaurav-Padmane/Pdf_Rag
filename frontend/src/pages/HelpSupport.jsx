@@ -33,7 +33,7 @@ const faqs = [
   {
     question: "Which file formats are supported?",
     answer:
-      "StudyMate AI is designed to support PDF documents.",
+      "Pdf_rag AI is designed to support PDF documents.",
   },
   {
     question: "Are my documents private?",
@@ -87,7 +87,7 @@ export default function HelpSupport() {
 
         <p className="mt-3 max-w-xl text-muted">
           Find answers, explore guides, and learn how to get the most out of
-          StudyMate AI.
+          Pdf_rag AI.
         </p>
       </div>
 
@@ -203,7 +203,7 @@ export default function HelpSupport() {
         </p>
 
         <a
-          href="mailto:support@studymateai.com"
+          href="mailto:support@guaravpadmane.com"
           className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-dark transition hover:bg-[#A6D875]"
         >
           Contact Support
@@ -214,7 +214,7 @@ export default function HelpSupport() {
       {/* Footer */}
       <div className="mt-10 flex items-center gap-2 text-sm text-muted">
         <Sparkles size={16} />
-        Made for smarter learning with StudyMate AI.
+        Made for smarter learning with Pdf_rag AI.
       </div>
     </div>
   );
